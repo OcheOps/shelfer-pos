@@ -104,16 +104,15 @@ func (w *Worker) processQueue() {
 
 	respBody, status, err := w.apiClient.AuthedPost(baseURL+"/api/v1/sync/events", bodyJSON)
 	if err != nil {
+		// Check if this is an auth failure (refresh failed)
+		if status == 401 {
+			log.Println("sync worker: auth expired, stopping")
+			w.sessRepo.SetConfig("auth_valid", "false")
+			w.Stop()
+		}
 		for _, evt := range events {
 			w.syncRepo.MarkFailed(evt.ID, err.Error())
 		}
-		return
-	}
-
-	if status == 401 {
-		log.Println("sync worker: auth expired, stopping")
-		w.sessRepo.SetConfig("auth_valid", "false")
-		w.Stop()
 		return
 	}
 

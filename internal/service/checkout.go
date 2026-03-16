@@ -33,10 +33,35 @@ type CartItemInput struct {
 	UnitPrice   float64 `json:"unit_price"`
 }
 
+// ValidateStock checks all items have sufficient stock. Returns first insufficiency found.
+func (s *CheckoutService) ValidateStock(items []CartItemInput) *domain.StockCheckResult {
+	strictMode := s.sess.GetConfig("strict_stock_mode") != "false" // default: strict
+
+	for _, ci := range items {
+		available, sufficient := s.stock.CheckStock(ci.ProductID, ci.Quantity)
+		if !sufficient && strictMode {
+			return &domain.StockCheckResult{
+				ProductID:   ci.ProductID,
+				ProductName: ci.ProductName,
+				Available:   available,
+				Requested:   ci.Quantity,
+				Sufficient:  false,
+			}
+		}
+	}
+	return nil
+}
+
 func (s *CheckoutService) CompleteSale(input CompleteSaleInput) (*domain.Sale, error) {
 	session, err := s.sess.Get()
 	if err != nil || session == nil {
 		return nil, fmt.Errorf("no active session")
+	}
+
+	// Stock validation
+	if check := s.ValidateStock(input.Items); check != nil {
+		return nil, fmt.Errorf("insufficient stock for %s: %d available, %d requested",
+			check.ProductName, check.Available, check.Requested)
 	}
 
 	now := time.Now().UTC()
@@ -71,12 +96,10 @@ func (s *CheckoutService) CompleteSale(input CompleteSaleInput) (*domain.Sale, e
 		Items:         items,
 	}
 
-	// Persist locally
 	if err := s.sales.Create(sale); err != nil {
 		return nil, fmt.Errorf("save sale: %w", err)
 	}
 
-	// Deduct stock
 	for _, ci := range input.Items {
 		s.stock.DeductStock(ci.ProductID, ci.Quantity)
 	}

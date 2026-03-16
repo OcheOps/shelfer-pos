@@ -33,7 +33,7 @@ type Sale struct {
 	SoldAt        string     `json:"sold_at"`
 	CreatedAt     string     `json:"created_at"`
 	Items         []SaleItem `json:"items"`
-	SyncStatus    string     `json:"sync_status"` // Phase 3: track sync state per sale
+	SyncStatus    string     `json:"sync_status"`
 }
 
 type SaleItem struct {
@@ -137,8 +137,6 @@ type ReceiptItem struct {
 	Total float64 `json:"total"`
 }
 
-// Phase 3 additions
-
 type LowStockItem struct {
 	ProductID      string `json:"product_id"`
 	ProductName    string `json:"product_name"`
@@ -163,4 +161,30 @@ type StockCheckResult struct {
 	Available   int    `json:"available"`
 	Requested   int    `json:"requested"`
 	Sufficient  bool   `json:"sufficient"`
+}
+
+// Phase 4
+
+type Shift struct {
+	ID             string  `json:"id"`
+	CashierID      string  `json:"cashier_id"`
+	CashierName    string  `json:"cashier_name"`
+	OpenedAt       string  `json:"opened_at"`
+	ClosedAt       *string `json:"closed_at"`
+	OpeningCash    float64 `json:"opening_cash"`
+	ClosingCash    float64 `json:"closing_cash"`
+	TotalSales     float64 `json:"total_sales"`
+	SaleCount      int     `json:"sale_count"`
+	CashDifference float64 `json:"cash_difference"`
+	Notes          string  `json:"notes"`
+	Status         string  `json:"status"` // open, closed
+}
+
+type DailySummaryLocal struct {
+	Date         string  `json:"date"`
+	TotalSales   int     `json:"total_sales"`
+	TotalRevenue float64 `json:"total_revenue"`
+	CashSales    float64 `json:"cash_sales"`
+	CardSales    float64 `json:"card_sales"`
+	MobileSales  float64 `json:"mobile_sales"`
 }

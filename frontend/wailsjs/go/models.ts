@@ -16,6 +16,28 @@ export namespace domain {
 	        this.code = source["code"];
 	    }
 	}
+	export class DailySummaryLocal {
+	    date: string;
+	    total_sales: number;
+	    total_revenue: number;
+	    cash_sales: number;
+	    card_sales: number;
+	    mobile_sales: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new DailySummaryLocal(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.date = source["date"];
+	        this.total_sales = source["total_sales"];
+	        this.total_revenue = source["total_revenue"];
+	        this.cash_sales = source["cash_sales"];
+	        this.card_sales = source["card_sales"];
+	        this.mobile_sales = source["mobile_sales"];
+	    }
+	}
 	export class DeviceInfo {
 	    user_name: string;
 	    user_role: string;
@@ -28,6 +50,7 @@ export namespace domain {
 	    is_device_registered: boolean;
 	    product_count: number;
 	    stock_synced: boolean;
+	    strict_stock_mode: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new DeviceInfo(source);
@@ -46,6 +69,27 @@ export namespace domain {
 	        this.is_device_registered = source["is_device_registered"];
 	        this.product_count = source["product_count"];
 	        this.stock_synced = source["stock_synced"];
+	        this.strict_stock_mode = source["strict_stock_mode"];
+	    }
+	}
+	export class LowStockItem {
+	    product_id: string;
+	    product_name: string;
+	    sku: string;
+	    reorder_level: number;
+	    quantity_on_hand: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new LowStockItem(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.product_id = source["product_id"];
+	        this.product_name = source["product_name"];
+	        this.sku = source["sku"];
+	        this.reorder_level = source["reorder_level"];
+	        this.quantity_on_hand = source["quantity_on_hand"];
 	    }
 	}
 	export class NetworkState {
@@ -124,6 +168,7 @@ export namespace domain {
 	    subtotal: number;
 	    total: number;
 	    payment_method: string;
+	    item_count: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new ReceiptData(source);
@@ -140,6 +185,7 @@ export namespace domain {
 	        this.subtotal = source["subtotal"];
 	        this.total = source["total"];
 	        this.payment_method = source["payment_method"];
+	        this.item_count = source["item_count"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -195,6 +241,7 @@ export namespace domain {
 	    sold_at: string;
 	    created_at: string;
 	    items: SaleItem[];
+	    sync_status: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Sale(source);
@@ -211,6 +258,7 @@ export namespace domain {
 	        this.sold_at = source["sold_at"];
 	        this.created_at = source["created_at"];
 	        this.items = this.convertValues(source["items"], SaleItem);
+	        this.sync_status = source["sync_status"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -284,6 +332,84 @@ export namespace domain {
 	        this.setup_message = source["setup_message"];
 	    }
 	}
+	export class Shift {
+	    id: string;
+	    cashier_id: string;
+	    cashier_name: string;
+	    opened_at: string;
+	    closed_at?: string;
+	    opening_cash: number;
+	    closing_cash: number;
+	    total_sales: number;
+	    sale_count: number;
+	    cash_difference: number;
+	    notes: string;
+	    status: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Shift(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.cashier_id = source["cashier_id"];
+	        this.cashier_name = source["cashier_name"];
+	        this.opened_at = source["opened_at"];
+	        this.closed_at = source["closed_at"];
+	        this.opening_cash = source["opening_cash"];
+	        this.closing_cash = source["closing_cash"];
+	        this.total_sales = source["total_sales"];
+	        this.sale_count = source["sale_count"];
+	        this.cash_difference = source["cash_difference"];
+	        this.notes = source["notes"];
+	        this.status = source["status"];
+	    }
+	}
+	export class StockCheckResult {
+	    product_id: string;
+	    product_name: string;
+	    available: number;
+	    requested: number;
+	    sufficient: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new StockCheckResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.product_id = source["product_id"];
+	        this.product_name = source["product_name"];
+	        this.available = source["available"];
+	        this.requested = source["requested"];
+	        this.sufficient = source["sufficient"];
+	    }
+	}
+	export class StockSearchResult {
+	    product_id: string;
+	    name: string;
+	    sku: string;
+	    barcode: string;
+	    price: number;
+	    reorder_level: number;
+	    quantity_on_hand: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new StockSearchResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.product_id = source["product_id"];
+	        this.name = source["name"];
+	        this.sku = source["sku"];
+	        this.barcode = source["barcode"];
+	        this.price = source["price"];
+	        this.reorder_level = source["reorder_level"];
+	        this.quantity_on_hand = source["quantity_on_hand"];
+	    }
+	}
 	export class SyncEvent {
 	    id: string;
 	    event_id: string;
@@ -316,6 +442,7 @@ export namespace domain {
 	    synced_count: number;
 	    last_sync_time: string;
 	    last_heartbeat: string;
+	    queue_size: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new SyncStatus(source);
@@ -328,6 +455,7 @@ export namespace domain {
 	        this.synced_count = source["synced_count"];
 	        this.last_sync_time = source["last_sync_time"];
 	        this.last_heartbeat = source["last_heartbeat"];
+	        this.queue_size = source["queue_size"];
 	    }
 	}
 

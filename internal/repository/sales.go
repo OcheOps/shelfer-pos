@@ -2,6 +2,7 @@ package repository
 
 import (
 	"database/sql"
+	"fmt"
 
 	"shelfer-pos/internal/domain"
 )
@@ -62,6 +63,37 @@ func (r *SaleRepo) ListRecent(limit int) ([]domain.Sale, error) {
 		sales = append(sales, s)
 	}
 	return sales, nil
+}
+
+func (r *SaleRepo) VoidSale(saleID string) error {
+	_, err := r.db.Exec(`UPDATE sales SET status = 'voided' WHERE id = ? AND status = 'completed'`, saleID)
+	return err
+}
+
+func (r *SaleRepo) GetDailySummary(days int) ([]domain.DailySummaryLocal, error) {
+	rows, err := r.db.Query(
+		`SELECT DATE(sold_at) as d,
+			COUNT(*) as cnt,
+			SUM(total_amount) as rev,
+			SUM(CASE WHEN payment_method = 'cash' THEN total_amount ELSE 0 END),
+			SUM(CASE WHEN payment_method = 'card' THEN total_amount ELSE 0 END),
+			SUM(CASE WHEN payment_method = 'mobile' THEN total_amount ELSE 0 END)
+		 FROM sales WHERE status = 'completed' AND sold_at >= datetime('now', ? || ' days')
+		 GROUP BY d ORDER BY d DESC`,
+		fmt.Sprintf("-%d", days),
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var results []domain.DailySummaryLocal
+	for rows.Next() {
+		var s domain.DailySummaryLocal
+		rows.Scan(&s.Date, &s.TotalSales, &s.TotalRevenue, &s.CashSales, &s.CardSales, &s.MobileSales)
+		results = append(results, s)
+	}
+	return results, nil
 }
 
 func (r *SaleRepo) GetItems(saleID string) ([]domain.SaleItem, error) {
