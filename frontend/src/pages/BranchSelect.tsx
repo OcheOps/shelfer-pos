@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { GetBranches, SelectBranch } from '../../wailsjs/go/main/App';
+import { GetBranches, SelectBranch, Logout } from '../../wailsjs/go/main/App';
 
 interface Branch { id: string; name: string; code: string; }
-interface Props { onComplete: () => void; }
+interface Props { onComplete: () => void; onBack: () => void; }
 
-export default function BranchSelect({ onComplete }: Props) {
+export default function BranchSelect({ onComplete, onBack }: Props) {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -40,6 +40,12 @@ export default function BranchSelect({ onComplete }: Props) {
           </div>
         }
         {error && <div className="error-msg" style={{ marginTop: 12 }}>{error}</div>}
+        {branches.length === 0 && !loading && (
+          <div style={{ marginTop: 12, textAlign: 'center', color: '#6b7280', fontSize: 13 }}>
+            Add a branch in the web dashboard first.
+          </div>
+        )}
+        <button className="clear-btn" style={{ marginTop: 16 }} onClick={() => { Logout(); onBack(); }}>← Back to Login</button>
       </div>
     </div>
   );

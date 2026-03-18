@@ -1,16 +1,14 @@
 import { useState, useEffect } from 'react';
-import { CompleteSetup } from '../../wailsjs/go/main/App';
+import { CompleteSetup, Logout } from '../../wailsjs/go/main/App';
 
-interface Props { onComplete: () => void; }
+interface Props { onComplete: () => void; onBack: () => void; }
 
-export default function DeviceSetup({ onComplete }: Props) {
+export default function DeviceSetup({ onComplete, onBack }: Props) {
   const [status, setStatus] = useState('Setting up device...');
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
 
-  useEffect(() => {
-    doSetup();
-  }, []);
+  useEffect(() => { doSetup(); }, []);
 
   const doSetup = async () => {
     setError('');
@@ -21,10 +19,21 @@ export default function DeviceSetup({ onComplete }: Props) {
       setDone(true);
       setTimeout(onComplete, 1500);
     } catch (err: any) {
-      setError(typeof err === 'string' ? err : err.message || 'Setup failed');
+      const msg = typeof err === 'string' ? err : err.message || 'Setup failed';
+      if (msg.includes('no session or branch')) {
+        setError('No branch found. Please add a branch in the web dashboard first.');
+      } else if (msg.includes('register device')) {
+        setError('Device registration failed. Check your network and try again.');
+      } else if (msg.includes('catalog')) {
+        setError('Could not download products. Check network and try again.');
+      } else {
+        setError(msg);
+      }
       setStatus('Setup failed');
     }
   };
+
+  const handleBack = () => { Logout(); onBack(); };
 
   return (
     <div className="login-page">
@@ -36,7 +45,10 @@ export default function DeviceSetup({ onComplete }: Props) {
         {error && (
           <>
             <div className="error-msg">{error}</div>
-            <button className="btn-primary" style={{ marginTop: 12 }} onClick={doSetup}>Retry</button>
+            <div style={{ display: 'flex', gap: 8, marginTop: 12, justifyContent: 'center' }}>
+              <button className="btn-primary" onClick={doSetup}>Retry</button>
+              <button className="clear-btn" onClick={handleBack}>← Back to Login</button>
+            </div>
           </>
         )}
       </div>

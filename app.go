@@ -85,7 +85,13 @@ func (a *App) GetSetupState() domain.SetupState {
 }
 
 func (a *App) Login(backendURL, email, password string) (*domain.Session, error) {
+	// Clear old cached state on fresh login
+	a.sessRepo.Clear()
+	a.sessRepo.SetConfig("device_registered", "false")
+	a.sessRepo.SetConfig("stock_synced", "false")
+	a.sessRepo.SetConfig("auth_valid", "")
 	a.sessRepo.SetConfig("backend_url", backendURL)
+
 	session, err := a.apiClient.Login(backendURL, email, password)
 	if err != nil { return nil, err }
 	session.UserName = a.apiClient.FetchUserName(session.AccessToken, session.UserID)

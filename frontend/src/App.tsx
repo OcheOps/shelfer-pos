@@ -43,8 +43,8 @@ function App() {
 
   if (phase === 'loading') return <div className="loading">Loading...</div>;
   if (phase === 'login') return <Login onSuccess={() => checkSetup()} />;
-  if (phase === 'branch') return <BranchSelect onComplete={() => checkSetup()} />;
-  if (phase === 'setup') return <DeviceSetup onComplete={() => setPhase('ready')} />;
+  if (phase === 'branch') return <BranchSelect onComplete={() => checkSetup()} onBack={() => setPhase('login')} />;
+  if (phase === 'setup') return <DeviceSetup onComplete={() => setPhase('ready')} onBack={() => setPhase('login')} />;
 
   const colors: Record<string, string> = { synced: '#059669', pending: '#d97706', offline: '#6b7280', error: '#dc2626', auth_expired: '#dc2626' };
   const labels: Record<string, string> = { synced: '● Online', pending: `● ${pendingCount} pending`, offline: '○ Offline', error: '● Sync error', auth_expired: '● Auth expired' };
