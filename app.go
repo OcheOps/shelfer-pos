@@ -85,20 +85,51 @@ func (a *App) GetSetupState() domain.SetupState {
 }
 
 func (a *App) Login(backendURL, email, password string) (*domain.Session, error) {
-	// Clear old cached state on fresh login
-	a.sessRepo.Clear()
-	a.sessRepo.SetConfig("device_registered", "false")
-	a.sessRepo.SetConfig("stock_synced", "false")
-	a.sessRepo.SetConfig("auth_valid", "")
 	a.sessRepo.SetConfig("backend_url", backendURL)
 
+	// Login to backend
 	session, err := a.apiClient.Login(backendURL, email, password)
 	if err != nil { return nil, err }
+
+	// Preserve existing device registration if same branch
+	oldSess, _ := a.sessRepo.Get()
+	oldDeviceID := ""
+	oldDeviceCode := ""
+	oldBranchID := ""
+	oldRegistered := a.sessRepo.GetConfig("device_registered")
+	if oldSess != nil {
+		oldDeviceID = oldSess.DeviceID
+		oldDeviceCode = oldSess.DeviceCode
+		oldBranchID = oldSess.BranchID
+	}
+
+	// Clear user session but keep device state
+	a.sessRepo.Clear()
+	a.sessRepo.SetConfig("backend_url", backendURL)
+
+	// Fetch user name
 	session.UserName = a.apiClient.FetchUserName(session.AccessToken, session.UserID)
+	if session.UserName == "" { session.UserName = email }
+
+	// Fetch branches
 	branches, _ := a.apiClient.FetchBranches(session.AccessToken)
 	if len(branches) == 1 { session.BranchID = branches[0].ID; session.BranchName = branches[0].Name }
-	if len(branches) > 0 { session.TenantName = "Store" }
-	a.sessRepo.Save(session); a.sessRepo.SetConfig("auth_valid", "true")
+	session.TenantName = "Store"
+
+	// Restore device registration if same branch (shared device, different cashier)
+	if oldRegistered == "true" && oldDeviceID != "" && (session.BranchID == oldBranchID || oldBranchID != "") {
+		session.DeviceID = oldDeviceID
+		session.DeviceCode = oldDeviceCode
+		if session.BranchID == "" { session.BranchID = oldBranchID }
+		a.sessRepo.SetConfig("device_registered", "true")
+		a.sessRepo.SetConfig("stock_synced", "true") // catalog already cached
+	} else {
+		a.sessRepo.SetConfig("device_registered", "false")
+		a.sessRepo.SetConfig("stock_synced", "false")
+	}
+
+	a.sessRepo.Save(session)
+	a.sessRepo.SetConfig("auth_valid", "true")
 	return session, nil
 }
 

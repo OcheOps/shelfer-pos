@@ -18,7 +18,7 @@ function App() {
   const [page, setPage] = useState<Page>('pos');
   const [netStatus, setNetStatus] = useState('synced');
   const [pendingCount, setPendingCount] = useState(0);
-  const [isManager, setIsManager] = useState(false);
+  const [role, setRole] = useState('');
 
   const checkSetup = async () => {
     try {
@@ -27,9 +27,8 @@ function App() {
       if (state.needs_branch_select) { setPhase('branch'); return; }
       if (state.needs_device_setup) { setPhase('setup'); return; }
       setPhase('ready');
-      // Check role
       const sess = await GetSession();
-      setIsManager(sess?.user_role === 'owner' || sess?.user_role === 'branch_manager');
+      setRole(sess?.user_role || '');
     } catch { setPhase('login'); }
   };
 
@@ -46,6 +45,10 @@ function App() {
   if (phase === 'branch') return <BranchSelect onComplete={() => checkSetup()} onBack={() => setPhase('login')} />;
   if (phase === 'setup') return <DeviceSetup onComplete={() => setPhase('ready')} onBack={() => setPhase('login')} />;
 
+  const isOwner = role === 'owner';
+  const isManager = role === 'owner' || role === 'branch_manager';
+  const isCashier = role === 'cashier';
+
   const colors: Record<string, string> = { synced: '#059669', pending: '#d97706', offline: '#6b7280', error: '#dc2626', auth_expired: '#dc2626' };
   const labels: Record<string, string> = { synced: '● Online', pending: `● ${pendingCount} pending`, offline: '○ Offline', error: '● Sync error', auth_expired: '● Auth expired' };
 
@@ -56,7 +59,7 @@ function App() {
         <button className={`nav-btn ${page === 'pos' ? 'active' : ''}`} onClick={() => setPage('pos')}>💰 Checkout</button>
         <button className={`nav-btn ${page === 'sales' ? 'active' : ''}`} onClick={() => setPage('sales')}>📋 Sales</button>
         {isManager && <button className={`nav-btn ${page === 'manager' ? 'active' : ''}`} onClick={() => setPage('manager')}>📊 Manager</button>}
-        <button className={`nav-btn ${page === 'sync' ? 'active' : ''}`} onClick={() => setPage('sync')}>🔄 Sync</button>
+        {!isCashier && <button className={`nav-btn ${page === 'sync' ? 'active' : ''}`} onClick={() => setPage('sync')}>🔄 Sync</button>}
         <button className={`nav-btn ${page === 'settings' ? 'active' : ''}`} onClick={() => setPage('settings')}>⚙️ Settings</button>
         <div style={{ flex: 1 }} />
         <div className="net-indicator" style={{ color: colors[netStatus] || '#6b7280' }}>{labels[netStatus] || netStatus}</div>
@@ -64,9 +67,9 @@ function App() {
       <main className="main-content">
         {page === 'pos' && <POS />}
         {page === 'sales' && <SalesHistory />}
-        {page === 'manager' && <Manager />}
-        {page === 'sync' && <SyncStatus />}
-        {page === 'settings' && <Settings onLogout={() => setPhase('login')} />}
+        {page === 'manager' && isManager && <Manager />}
+        {page === 'sync' && !isCashier && <SyncStatus />}
+        {page === 'settings' && <Settings onLogout={() => { setPhase('login'); setPage('pos'); }} />}
       </main>
     </div>
   );
